@@ -217,17 +217,45 @@
   }
 
   /* ---------- uploads ---------- */
-  $("dvUpBtn").onclick = () => $("dvUp").click();
+  $("dvUpBtn").onclick = () => (native && native.pickFiles ? native.pickFiles() : $("dvUp").click());
   $("dvUp").onchange = async () => {
     const files = [...$("dvUp").files]; $("dvUp").value = "";
     for (const file of files) await upload(file);
     load();
   };
-  async function upload(file) {
+  function upRow(name) {
     const row = document.createElement("div"); row.className = "dv-up";
-    row.innerHTML = '<div class="row between"><span class="dv-upn">' + esc(file.name) + '</span><span class="dim dv-upp">0%</span></div><div class="bar"><i style="width:0"></i></div>';
+    row.innerHTML = '<div class="row between"><span class="dv-upn">' + esc(name) + '</span><span class="dim dv-upp">0%</span></div><div class="bar"><i style="width:0"></i></div>';
     $("dvUploads").appendChild(row);
     const setP = (p, txt) => { row.querySelector("i").style.width = p + "%"; row.querySelector(".dv-upp").textContent = txt || Math.round(p) + "%"; };
+    return {
+      setP,
+      ok() { setP(100, "Done"); setTimeout(() => row.remove(), 1500); },
+      fail(msg) { setP(100, "Failed"); row.classList.add("bad"); row.title = msg; toast(name + ": " + msg, true); setTimeout(() => row.remove(), 6000); },
+    };
+  }
+  // Uploads streamed by the Android app (no CORS needed). Kotlin calls these.
+  const nup = {};
+  window.lumenNativeUpload = {
+    async begin(id, name, size, mime) {
+      const ui = upRow(name); nup[id] = { ui };
+      try {
+        if (size < 0) throw new Error("Can't read this file's size");
+        const init = await api("upload_init", { name, size, mime, folder_id: folderId });
+        nup[id].fileId = init.file_id;
+        native.putFile(id, init.url, mime);
+      } catch (e) { ui.fail(e.message); native.cancelUpload(id); delete nup[id]; }
+    },
+    progress(id, sent, total) { const u = nup[id]; if (u) u.ui.setP(total ? sent / total * 100 : 0); },
+    async done(id, ok, err) {
+      const u = nup[id]; if (!u) return; delete nup[id];
+      if (!ok) { u.ui.fail(err || "Upload failed"); if (u.fileId) api("purge").catch(() => {}); return; }
+      try { await api("upload_complete", { file_id: u.fileId }); u.ui.ok(); } catch (e) { u.ui.fail(e.message); }
+      load();
+    },
+  };
+  async function upload(file) {
+    const ui = upRow(file.name), setP = ui.setP;
     try {
       const mime = file.type || "application/octet-stream";
       const init = await api("upload_init", { name: file.name, size: file.size, mime, folder_id: folderId });
@@ -237,14 +265,13 @@
         x.setRequestHeader("Content-Type", mime);
         x.upload.onprogress = (e) => e.lengthComputable && setP(e.loaded / e.total * 100);
         x.onload = () => (x.status >= 200 && x.status < 300 ? res() : rej(new Error("Storage refused the upload (" + x.status + ")")));
-        x.onerror = () => rej(new Error("Upload blocked — check the bucket's CORS rules"));
+        x.onerror = () => rej(new Error("Upload blocked by the network"));
         x.send(file);
       });
       await api("upload_complete", { file_id: init.file_id });
-      setP(100, "Done"); setTimeout(() => row.remove(), 1500);
+      ui.ok();
     } catch (e) {
-      setP(100, "Failed"); row.classList.add("bad"); row.title = e.message; toast(file.name + ": " + e.message, true);
-      setTimeout(() => row.remove(), 6000);
+      ui.fail(e.message);
     }
   }
   window.lumenDriveRefresh = () => user && load();

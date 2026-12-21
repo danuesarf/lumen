@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.os.Environment
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -31,6 +32,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
 
@@ -44,6 +50,71 @@ class MainActivity : ComponentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingPermission: PermissionRequest? = null
     @Volatile private var pendingAuth: String? = null
+
+    // Native uploads: Android streams the file straight to the presigned
+    // Backblaze URL, so the bucket needs no CORS rule for uploads.
+    private val uploads = ConcurrentHashMap<String, Uri>()
+    private val uploadPool = Executors.newFixedThreadPool(2)
+
+    private val pickUploads = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        for (uri in uris) {
+            var name = "file"; var size = -1L
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    c.getString(0)?.let { name = it }
+                    if (!c.isNull(1)) size = c.getLong(1)
+                }
+            }
+            if (size < 0) size = try { contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L } catch (_: Exception) { -1L }
+            val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+            val id = UUID.randomUUID().toString()
+            uploads[id] = uri
+            js("window.lumenNativeUpload && window.lumenNativeUpload.begin(${q(id)}, ${q(name)}, $size, ${q(mime)})")
+        }
+    }
+
+    private fun q(v: String) = JSONObject.quote(v)
+    private fun js(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
+
+    private fun putFile(id: String, url: String, mime: String) {
+        val uri = uploads[id] ?: return
+        uploadPool.execute {
+            var conn: HttpURLConnection? = null
+            try {
+                val size = contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+                require(size >= 0) { "Can't read the file size" }
+                conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "PUT"
+                    doOutput = true
+                    connectTimeout = 20_000
+                    readTimeout = 120_000
+                    setFixedLengthStreamingMode(size)
+                    setRequestProperty("Content-Type", mime)
+                }
+                var sent = 0L; var lastReport = 0L
+                contentResolver.openInputStream(uri)!!.use { input ->
+                    conn.outputStream.use { out ->
+                        val buf = ByteArray(256 * 1024)
+                        while (true) {
+                            if (!uploads.containsKey(id)) throw InterruptedException("cancelled")
+                            val n = input.read(buf); if (n < 0) break
+                            out.write(buf, 0, n); sent += n
+                            val now = System.currentTimeMillis()
+                            if (now - lastReport > 250) { lastReport = now; js("window.lumenNativeUpload.progress(${q(id)}, $sent, $size)") }
+                        }
+                    }
+                }
+                val code = conn.responseCode
+                if (code !in 200..299) throw IllegalStateException("Storage refused the upload ($code)")
+                js("window.lumenNativeUpload.done(${q(id)}, true, null)")
+            } catch (e: Exception) {
+                js("window.lumenNativeUpload.done(${q(id)}, false, ${q(e.message ?: "Upload failed")})")
+            } finally {
+                conn?.disconnect()
+                uploads.remove(id)
+            }
+        }
+    }
 
     private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         fileCallback?.onReceiveValue(uris.toTypedArray())
@@ -157,6 +228,22 @@ class MainActivity : ComponentActivity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface
+        fun pickFiles() = runOnUiThread { pickUploads.launch(arrayOf("*/*")) }
+
+        @JavascriptInterface
+        fun putFile(id: String, url: String, mime: String) {
+            val u = Uri.parse(url)
+            // only ever send file bytes to Backblaze over HTTPS
+            if (u.scheme != "https" || u.host?.endsWith(".backblazeb2.com") != true) {
+                uploads.remove(id); js("window.lumenNativeUpload.done(${q(id)}, false, ${q("Blocked upload address")})"); return
+            }
+            this@MainActivity.putFile(id, url, mime)
+        }
+
+        @JavascriptInterface
+        fun cancelUpload(id: String) { uploads.remove(id) }
+
         @JavascriptInterface
         fun takePendingAuth(): String? = pendingAuth.also { pendingAuth = null }
 
