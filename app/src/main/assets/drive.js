@@ -32,26 +32,47 @@
   function render() {
     $("dvOut").style.display = user ? "none" : "block";
     $("dvIn").style.display = user ? "block" : "none";
-    if (user) { $("dvWho").textContent = user.email; load(); }
+    if (user) { $("dvWho").textContent = "@" + ((user.user_metadata && user.user_metadata.username) || user.email); load(); }
   }
   sb.auth.onAuthStateChange((_e, session) => { const was = user && user.id; user = session ? session.user : null; if ((user && user.id) !== was) render(); });
   sb.auth.getSession().then(({ data }) => { user = data.session ? data.session.user : null; render(); });
 
-  $("dvSend").onclick = async () => {
-    const email = $("dvEmail").value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast("Enter a valid email", true);
-    $("dvSend").disabled = true; $("dvSend").textContent = "Sending…";
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: CFG.redirect, shouldCreateUser: true } });
-    $("dvSend").disabled = false; $("dvSend").textContent = "Send sign-in link";
-    if (error) return toast(error.message, true);
-    $("dvSent").style.display = "block";
-    $("dvSentTo").textContent = email;
+  const EMAIL_DOMAIN = "users.lumen.invalid";
+  let mode = "in";
+  $("dvMode").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    mode = b.dataset.v;
+    $("dvMode").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    const up = mode === "up";
+    $("dvConfirmWrap").style.display = up ? "block" : "none";
+    $("dvRules").style.display = up ? "block" : "none";
+    $("dvGo").textContent = up ? "Create account" : "Sign in";
+    $("dvPass").autocomplete = up ? "new-password" : "current-password";
+  }));
+  $("dvShow").onclick = () => {
+    const show = $("dvPass").type === "password";
+    $("dvPass").type = $("dvPass2").type = show ? "text" : "password";
+    $("dvShow").textContent = show ? "Hide" : "Show";
   };
-  $("dvCodeBtn").onclick = async () => {
-    const email = $("dvEmail").value.trim(), token = $("dvCode").value.trim();
-    if (!/^\d{6,10}$/.test(token)) return toast("Enter the code from the email", true);
-    const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
-    if (error) toast(error.message, true);
+  $("dvPass").addEventListener("keydown", (e) => { if (e.key === "Enter" && mode === "in") $("dvGo").click(); });
+  $("dvGo").onclick = async () => {
+    const name = $("dvUser").value.trim().toLowerCase(), pass = $("dvPass").value;
+    if (!name || !pass) return toast("Enter a username and password", true);
+    const btn = $("dvGo"), label = btn.textContent; btn.disabled = true; btn.textContent = mode === "up" ? "Creating…" : "Signing in…";
+    try {
+      if (mode === "up") {
+        if (!/^[a-z0-9_.]{3,24}$/.test(name)) throw new Error("Username: 3–24 characters, lowercase letters, numbers, _ or .");
+        if (pass.length < 8) throw new Error("Password must be at least 8 characters");
+        if (pass !== $("dvPass2").value) throw new Error("Passwords don't match");
+        const { error } = await sb.functions.invoke("register", { body: { username: name, password: pass } });
+        if (error) { let msg = error.message; try { msg = (await error.context.json()).error || msg; } catch (_) {} throw new Error(msg); }
+      }
+      const email = name.includes("@") ? name : name + "@" + EMAIL_DOMAIN;
+      const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) throw new Error(/invalid login/i.test(error.message) ? "Wrong username or password" : error.message);
+      $("dvPass").value = $("dvPass2").value = "";
+      toast(mode === "up" ? "Account created" : "Signed in");
+    } catch (e) { toast(e.message, true); }
+    btn.disabled = false; btn.textContent = label;
   };
   // called by the Android app when the magic link opens lumen://auth/callback?code=...
   window.lumenAuthCallback = async (link) => {

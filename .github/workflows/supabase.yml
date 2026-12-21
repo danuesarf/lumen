@@ -32,3 +32,4 @@ jobs:
         run: |
           supabase functions deploy drive --project-ref "$PROJECT_REF"
           supabase functions deploy share --project-ref "$PROJECT_REF" --no-verify-jwt
+          supabase functions deploy register --project-ref "$PROJECT_REF" --no-verify-jwt

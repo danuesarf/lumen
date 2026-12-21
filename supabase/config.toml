@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.share]
 verify_jwt = false
+
+[functions.register]
+verify_jwt = false

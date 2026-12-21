@@ -264,15 +264,15 @@ nav button.on{color:var(--amber)}
 <section class="tab" id="t-drive">
   <div id="dvOut" class="card">
     <h2>Your files</h2>
-    <p class="sub">Private storage for your shoots, backed by Backblaze B2. Sign in with your email — no password.</p>
-    <label class="fl">Email</label>
-    <input class="numin" id="dvEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
-    <button class="btn wide mt" id="dvSend">Send sign-in link</button>
-    <div id="dvSent" style="display:none" class="note">
-      Check <b id="dvSentTo"></b> and tap the link <b>on this phone</b>. It opens Lumen and signs you in.
-      <label class="fl">Or enter the code from the email</label>
-      <div class="row"><input class="numin num" id="dvCode" inputmode="numeric" maxlength="10" style="flex:1"><button class="btn" id="dvCodeBtn" style="margin-top:8px">Verify</button></div>
-    </div>
+    <p class="sub">Private storage for your shoots, backed by Backblaze B2.</p>
+    <div class="seg" id="dvMode"><button data-v="in" class="on">Sign in</button><button data-v="up">Create account</button></div>
+    <label class="fl">Username</label>
+    <input class="numin" id="dvUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" placeholder="e.g. dhimas">
+    <label class="fl">Password</label>
+    <div class="row" style="gap:8px"><input class="numin" id="dvPass" type="password" autocomplete="current-password" maxlength="72" style="flex:1"><button class="btn ghost" id="dvShow" type="button" style="margin-top:8px;padding:13px 12px">Show</button></div>
+    <div id="dvConfirmWrap" style="display:none"><label class="fl">Repeat password</label><input class="numin" id="dvPass2" type="password" autocomplete="new-password" maxlength="72"></div>
+    <div class="note" id="dvRules" style="display:none">Username: 3–24 characters, lowercase letters, numbers, _ or . — Password: at least 8 characters. There's no email, so keep your password safe: it can't be reset by email.</div>
+    <button class="btn wide mt" id="dvGo">Sign in</button>
   </div>
   <div id="dvIn" style="display:none">
     <div class="card">

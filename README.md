@@ -8,7 +8,7 @@ with share links, stored on Backblaze B2.
 
 ```
 Android app (Kotlin WebView shell + web UI in app/src/main/assets)
-   │  sign in: Supabase magic link  →  lumen://auth/callback  (PKCE)
+   │  sign in: username + password (register function creates a confirmed user)
    │  metadata: Supabase Postgres (row-level security, owner-only)
    │  bytes:    presigned PUT/GET URLs straight to Backblaze B2
    ▼
