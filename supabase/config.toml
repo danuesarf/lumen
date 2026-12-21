@@ -1,0 +1,7 @@
+project_id = "ckgzkaacjtpcowwmsqar"
+
+[functions.drive]
+verify_jwt = true
+
+[functions.share]
+verify_jwt = false

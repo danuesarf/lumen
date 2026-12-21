@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lumen</title>
+<style>
+:root{
+  --bg:#101114; --surface:#181a1f; --surface2:#1f2228; --line:#2a2e36;
+  --text:#ece8df; --muted:#8b909a; --dim:#5c616b;
+  --amber:#ffb547; --amber-dim:#5a4320; --cool:#86c8ff; --good:#7ddc9b; --bad:#ff7a6b;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Roboto","HarmonyOS Sans",sans-serif;font-size:15px;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,transparent);padding:14px 18px 10px;display:flex;align-items:baseline;gap:10px}
+header h1{margin:0;font-size:20px;letter-spacing:.14em;font-weight:700}
+header h1 span{color:var(--amber)}
+header small{color:var(--muted);font-size:12px;letter-spacing:.04em}
+main{padding:0 12px 96px}
+section.tab{display:none}
+section.tab.on{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 16px;margin:0 0 12px}
+.card h2{margin:0 0 2px;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.card .sub{color:var(--dim);font-size:12px;margin:0 0 12px}
+.big{font-size:44px;font-weight:300;line-height:1;letter-spacing:-.01em}
+.big b{font-weight:600}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.mt{margin-top:12px}
+.lcd{background:#0b0c0e;border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--amber)}
+.lcd .label{color:var(--amber-dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.muted{color:var(--muted)} .dim{color:var(--dim)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:999px;padding:8px 12px;font-size:13px}
+.chip.on{border-color:var(--amber);color:var(--amber)}
+.seg{display:flex;background:#0d0e11;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;border:0;color:var(--muted);padding:9px 4px;border-radius:9px;font:inherit;font-size:13px}
+.seg button.on{background:var(--surface2);color:var(--amber);box-shadow:inset 0 0 0 1px var(--line)}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:34px;background:transparent;margin:6px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--amber);margin-top:-10px;box-shadow:0 0 0 5px rgba(255,181,71,.15)}
+.kelvin input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#ff8a1c,#ffb46b,#ffd9b0,#fff1e3,#f3f2ff,#d6e2ff,#b9ceff)}
+.kelvin input[type=range]::-webkit-slider-thumb{background:#fff;margin-top:-7px;box-shadow:0 0 0 4px rgba(0,0,0,.35)}
+/* picker */
+.pk{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:14px;margin-top:8px;touch-action:pan-y}
+.pk button{height:56px;background:none;border:0;color:var(--text);font-size:22px;font-family:inherit}
+.pk button:active{color:var(--amber)}
+.pk .mid{text-align:center;padding:6px 0}
+.pk .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pk .v{font-size:24px;font-weight:500}
+.pk.solved{border-color:var(--amber);background:linear-gradient(180deg,#221c12,#1b1812)}
+.pk.solved .v{color:var(--amber)}
+.pk.solved button{color:var(--dim);pointer-events:none}
+.pk .tag{display:inline-block;font-size:10px;color:#111;background:var(--amber);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px;letter-spacing:.08em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* meter */
+.meter{position:relative;height:30px;margin-top:10px}
+.meter .scale{position:absolute;left:0;right:0;top:12px;height:2px;background:var(--line)}
+.meter .tick{position:absolute;top:6px;width:1px;height:14px;background:var(--dim)}
+.meter .tick.z{background:var(--text);height:18px;top:4px}
+.meter .needle{position:absolute;top:0;width:3px;height:26px;margin-left:-1px;background:var(--amber);border-radius:2px;transition:left .25s}
+.meter .lbl{position:absolute;top:22px;font-size:10px;color:var(--dim);transform:translateX(-50%)}
+.warn{color:var(--bad);font-size:12px;margin-top:6px;min-height:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 16px;font:inherit;font-weight:600;background:var(--amber);color:#1a1307}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.btn.wide{width:100%}
+.numin{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit;font-size:20px;padding:10px 12px;margin-top:8px;-webkit-user-select:text;user-select:text}
+.numin:focus{outline:none;border-color:var(--amber)}
+.fl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:10px;display:block}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--amber);border-radius:5px;transition:width .25s}
+table.g{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+table.g td{padding:9px 4px;border-top:1px solid var(--line)}
+table.g td:last-child{text-align:right}
+.swatch{height:92px;border-radius:12px;border:1px solid var(--line);position:relative;overflow:hidden}
+.swatch .t{position:absolute;left:12px;bottom:10px;color:#111;font-weight:600;mix-blend-mode:multiply}
+.sphere{width:120px;height:120px;border-radius:50%;flex:0 0 auto}
+/* timer */
+.ring{width:120px;height:120px;flex:0 0 auto}
+.ring circle{fill:none;stroke-width:8}
+/* camera */
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;margin-top:10px;display:none}
+.cam.on{display:block}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .ret{position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.85);border-radius:10px;box-shadow:0 0 0 2000px rgba(0,0,0,.25)}
+.cam .hud{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,10,12,.78);border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px)}
+.dot{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.3);flex:0 0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:9;background:rgba(16,17,20,.96);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;color:var(--dim);font:inherit;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:4px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7}
+nav button.on{color:var(--amber)}
+.note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.45}
+
+/* drive */
+.dv-top{display:flex;gap:8px;align-items:center}
+.dv-top .numin{margin-top:0;font-size:15px;padding:11px 12px}
+.dv-crumbs{font-size:13px;color:var(--muted);margin:12px 2px 6px;white-space:nowrap;overflow-x:auto}
+.dv-crumbs a{color:var(--amber)}
+.dv-crumbs span{color:var(--text);font-weight:600}
+.dv-row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--line)}
+.dv-row:active{background:var(--surface2)}
+.dv-ic{width:40px;height:40px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto}
+.dv-nm{flex:1;min-width:0}
+.dv-nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-nm small{color:var(--dim);font-size:12px}
+.dv-more{background:none;border:0;color:var(--muted);font-size:22px;width:40px;height:40px}
+.dv-empty{color:var(--dim);text-align:center;padding:34px 10px;line-height:1.6;border-top:1px solid var(--line)}
+.dv-up{background:var(--surface2);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:13px}
+.dv-up.bad i{background:var(--bad)}
+.dv-upn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:75%}
+.dv-sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:none;align-items:flex-end}
+.dv-sheet.on{display:flex}
+.dv-sheet>div{background:var(--surface);border-top:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-height:86vh;overflow-y:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+.dv-sheet h3{margin:0 0 10px;font-size:17px;word-break:break-word}
+.dv-act{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;font-size:15px;padding:14px}
+.dv-act.bad{color:var(--bad)}
+.dv-prev{width:100%;border-radius:12px;max-height:60vh;object-fit:contain;background:#000}
+.dv-link{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0;font-size:13px}
+.dv-link small{color:var(--dim)}
+.dv-link .btn{padding:8px 10px;font-size:12px}
+.dv-toast{position:fixed;left:16px;right:16px;bottom:84px;z-index:30;background:#2b2f37;color:var(--text);border-radius:12px;padding:12px 14px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+.dv-toast.on{opacity:1;transform:none}
+.dv-toast.bad{background:#4a2420}
+.seg button{white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>LUM<span>E</span>N</h1><small>light &amp; colour companion</small></header>
+<main>
+
+<!-- ================= EXPOSURE ================= -->
+<section class="tab on" id="t-exp">
+  <div class="card">
+    <h2>Light level</h2>
+    <p class="sub">Scene brightness as EV at ISO 100. Pick a scene or slide.</p>
+    <div class="lcd row between">
+      <div><div class="label">Exposure value</div><div class="big num" id="evOut">EV <b>15</b></div></div>
+      <div style="text-align:right;max-width:55%"><div class="label">Scene</div><div id="evScene" style="font-size:14px;margin-top:4px">Bright sun</div></div>
+    </div>
+    <input type="range" id="evRange" min="-6" max="20" step="0.3333333" value="15">
+    <div class="chips" id="evChips"></div>
+  </div>
+
+  <div class="card">
+    <h2>Exposure</h2>
+    <p class="sub">Choose what to solve. The other two stay where you set them.</p>
+    <div class="seg" id="solveSeg">
+      <button data-v="t" class="on">Shutter</button><button data-v="n">Aperture</button><button data-v="iso">ISO</button>
+    </div>
+    <div id="pkN"></div><div id="pkT"></div><div id="pkISO"></div><div id="pkEC"></div>
+    <div class="meter" id="meter"></div>
+    <div class="warn" id="expWarn"></div>
+  </div>
+
+  <div class="card">
+    <h2>ND long exposure</h2>
+    <p class="sub">Starts from the shutter above, then adds your ND filter.</p>
+    <div id="pkND"></div>
+    <div class="row mt" style="gap:16px">
+      <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#2a2e36"/><circle id="ringFg" cx="60" cy="60" r="52" stroke="#ffb547" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="326.7" stroke-dashoffset="0"/><text id="ringTxt" x="60" y="66" text-anchor="middle" fill="#ece8df" font-size="18" class="num">—</text></svg>
+      <div style="flex:1">
+        <div class="fl" style="margin-top:0">New shutter</div>
+        <div class="num" id="ndOut" style="font-size:28px;color:var(--amber);margin:4px 0 2px">—</div>
+        <div class="dim num" id="ndBase" style="font-size:12px"></div>
+        <button class="btn wide mt" id="ndTimerBtn">Start timer</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LIGHT ================= -->
+<section class="tab" id="t-light">
+  <div class="card">
+    <h2>Flash · guide number</h2>
+    <p class="sub">Use the GN for your flash in metres at ISO 100 and your zoom setting.</p>
+    <div class="seg" id="flashSeg">
+      <button data-v="d" class="on">Distance</button><button data-v="n">Aperture</button><button data-v="p">Power</button>
+    </div>
+    <label class="fl">Guide number (m, ISO 100)</label>
+    <input class="numin num" id="gnIn" type="number" inputmode="decimal" value="60">
+    <div id="pkFP"></div><div id="pkFN"></div><div id="pkFD"></div>
+    <div class="grid2"><div id="pkFISO"></div><div id="pkFL"></div></div>
+    <div class="warn" id="flashWarn"></div>
+  </div>
+
+  <div class="card">
+    <h2>Inverse square law</h2>
+    <p class="sub">What happens to the exposure when you move a light.</p>
+    <div class="grid2"><div id="pkD1"></div><div id="pkD2"></div></div>
+    <div class="lcd mt">
+      <div class="row between"><div><div class="label">Change</div><div class="num" id="isqStops" style="font-size:30px">0 stops</div></div>
+      <div style="text-align:right"><div class="label">Light on subject</div><div class="num" id="isqPct" style="font-size:22px;margin-top:4px">100%</div></div></div>
+      <div class="bar"><i id="isqBar" style="width:50%"></i></div>
+    </div>
+    <div id="pkIsqN"></div>
+    <div class="note num" id="isqNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>Lighting ratio</h2>
+    <p class="sub">How much brighter the key is than the fill.</p>
+    <div class="row" style="gap:16px">
+      <div class="sphere" id="sphere"></div>
+      <div style="flex:1">
+        <div class="big num" id="ratioOut"><b>2</b>:1</div>
+        <div class="muted" id="ratioMood" style="margin-top:6px;font-size:14px">Soft, open</div>
+      </div>
+    </div>
+    <div id="pkRatio"></div>
+    <div class="note">Ratio = 2<sup>stops</sup> : 1 (key reading vs fill reading). Some people count key + fill on the lit side, which reads one step higher (1 stop = 3:1).</div>
+  </div>
+</section>
+
+<!-- ================= COLOUR ================= -->
+<section class="tab" id="t-wb">
+  <div class="card kelvin">
+    <h2>Colour temperature</h2>
+    <p class="sub">Set your camera's Kelvin WB to the light's temperature to make it neutral.</p>
+    <div class="swatch" id="kSwatch"><div class="t num" id="kSwTxt"></div></div>
+    <div class="row between mt">
+      <div class="big num" id="kOut"><b>5500</b>K</div>
+      <div style="text-align:right"><div class="muted" id="kName">Daylight, flash</div><div class="dim num" id="kMired" style="font-size:12px;margin-top:4px"></div></div>
+    </div>
+    <input type="range" id="kRange" min="1500" max="12000" step="50" value="5500">
+    <div class="chips" id="kChips"></div>
+  </div>
+
+  <div class="card">
+    <h2>Gel / mired calculator</h2>
+    <p class="sub">Match a light to another source with CTO / CTB gels.</p>
+    <div class="grid2"><div id="pkGs"></div><div id="pkGt"></div></div>
+    <div class="chips mt" id="gtChips"></div>
+    <div class="lcd mt">
+      <div class="label">Needed shift</div>
+      <div class="num" id="gShift" style="font-size:28px;margin-top:2px">0 mired</div>
+      <div class="dim" id="gDir" style="font-size:12px;margin-top:2px"></div>
+    </div>
+    <table class="g num" id="gTable"></table>
+    <div class="note">Gel values are typical LEE filter shifts. Each gel also costs some light (shown as stops).</div>
+  </div>
+
+  <div class="card">
+    <h2>White balance meter</h2>
+    <p class="sub">Point the rear camera at a grey card or white paper under the light you want to measure.</p>
+    <button class="btn wide" id="camBtn">Start camera</button>
+    <div class="cam" id="cam">
+      <video id="vid" playsinline muted autoplay></video>
+      <div class="ret"></div>
+      <div class="hud">
+        <div class="row between">
+          <div class="row"><div class="dot" id="camDot"></div><div><div class="num" id="camK" style="font-size:24px;color:var(--amber)">— K</div><div class="dim" id="camTint" style="font-size:12px"></div></div></div>
+          <button class="btn ghost" id="holdBtn" style="padding:9px 14px">Hold</button>
+        </div>
+      </div>
+    </div>
+    <div class="note" id="camStatus">Readings are an estimate. They work best when the phone can lock its own white balance; the app tries to set it to daylight first.</div>
+  </div>
+</section>
+
+<!-- ================= FILES ================= -->
+<section class="tab" id="t-drive">
+  <div id="dvOut" class="card">
+    <h2>Your files</h2>
+    <p class="sub">Private storage for your shoots, backed by Backblaze B2. Sign in with your email — no password.</p>
+    <label class="fl">Email</label>
+    <input class="numin" id="dvEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+    <button class="btn wide mt" id="dvSend">Send sign-in link</button>
+    <div id="dvSent" style="display:none" class="note">
+      Check <b id="dvSentTo"></b> and tap the link <b>on this phone</b>. It opens Lumen and signs you in.
+      <label class="fl">Or enter the code from the email</label>
+      <div class="row"><input class="numin num" id="dvCode" inputmode="numeric" maxlength="10" style="flex:1"><button class="btn" id="dvCodeBtn" style="margin-top:8px">Verify</button></div>
+    </div>
+  </div>
+  <div id="dvIn" style="display:none">
+    <div class="card">
+      <div class="row between"><h2>Storage</h2><button class="btn ghost" id="dvSignOut" style="padding:7px 12px;font-size:12px">Sign out</button></div>
+      <div class="dim" id="dvWho" style="font-size:12px;margin-top:2px"></div>
+      <div class="bar"><i id="dvQuota" style="width:0"></i></div>
+      <div class="dim num" id="dvQuotaTxt" style="font-size:12px;margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <div class="dv-top">
+        <input class="numin" id="dvSearch" type="search" placeholder="Search all files">
+        <button class="btn" id="dvUpBtn">Upload</button>
+        <button class="btn ghost" id="dvNewFolder" style="white-space:nowrap;padding:13px 12px">+ Folder</button>
+      </div>
+      <input type="file" id="dvUp" multiple hidden>
+      <div id="dvUploads"></div>
+      <div class="dv-crumbs" id="dvCrumbs"></div>
+      <div id="dvList"></div>
+    </div>
+  </div>
+</section>
+</main>
+<div class="dv-sheet" id="dvSheet"><div id="dvSheetBody"></div></div>
+<div class="dv-toast" id="dvToast"></div>
+
+
+<nav>
+  <button data-t="t-exp" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3l4 7M21 12l-8 1M17 19l-5-6M7 19l4-7M3 12h8M7 5l5 8"/></svg>Exposure</button>
+  <button data-t="t-light"><svg viewBox="0 0 24 24"><path d="M13 2L5 13h6l-1 9 8-11h-6z"/></svg>Light</button>
+  <button data-t="t-wb"><svg viewBox="0 0 24 24"><path d="M12 3v11"/><circle cx="12" cy="17" r="4"/><path d="M9 14V5a3 3 0 0 1 6 0v9"/></svg>Colour</button>
+  <button data-t="t-drive"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files</button>
+</nav>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let ndTotal = 0, timer = null, tEnd = 0, tLen = 0, actx = null, curShutter = 1/125;
+const log2 = Math.log2;
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("lumen."+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("lumen."+k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- value scales ---------- */
+const APS = [1.0,1.1,1.2,1.4,1.6,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22,25,29,32];
+const SHUT = ["1/8000","1/6400","1/5000","1/4000","1/3200","1/2500","1/2000","1/1600","1/1250","1/1000","1/800","1/640","1/500","1/400","1/320","1/250","1/200","1/160","1/125","1/100","1/80","1/60","1/50","1/40","1/30","1/25","1/20","1/15","1/13","1/10","1/8","1/6","1/5","1/4","0.3","0.4","0.5","0.6","0.8","1","1.3","1.6","2","2.5","3.2","4","5","6","8","10","13","15","20","25","30"];
+const SHUTV = SHUT.map(s => s.includes("/") ? 1/Number(s.split("/")[1]) : Number(s));
+const ISOS = [50,64,80,100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600,32000,40000,51200,64000,80000,102400];
+// exact values for the maths (nominal labels are rounded)
+const apExact = i => Math.pow(2, (i)/6);           // APS[i] nominal, 1/3 stops from f/1
+const shutExact = i => Math.pow(2, (i-39)/3);      // index 39 = 1s
+const isoExact = i => 100*Math.pow(2, (i-3)/3);    // index 3 = ISO100
+const thirds = v => { const s = Math.round(v*3)/3; const w = Math.trunc(s); const f = Math.round(Math.abs(s-w)*3);
+  const sign = s<0?"−":"+"; if (Math.abs(s)<1e-6) return "0"; return sign + (Math.abs(w)? Math.abs(w):"") + (f? (Math.abs(w)?" ":"")+(f===1?"⅓":"⅔"):""); };
+
+function fmtTime(t){
+  if (!isFinite(t)) return "—";
+  if (t < 0.25) { const d = 1/t; return "1/" + (d>=100 ? Math.round(d/10)*10 : Math.round(d)); }
+  if (t < 60) return (t<10 ? (Math.round(t*10)/10) : Math.round(t)) + "s";
+  if (t < 3600) { const m = Math.floor(t/60), s = Math.round(t%60); return m + "m " + (s<10?"0":"") + s + "s"; }
+  const h = Math.floor(t/3600), m = Math.round((t%3600)/60); return h + "h " + m + "m";
+}
+function fmtClock(t){ t = Math.max(0, Math.ceil(t)); const h=Math.floor(t/3600), m=Math.floor(t%3600/60), s=t%60;
+  return (h? h+":"+String(m).padStart(2,"0") : m) + ":" + String(s).padStart(2,"0"); }
+
+/* ---------- generic stepper picker ---------- */
+function Picker(host, opt){
+  const el = document.createElement("div"); el.className = "pk";
+  el.innerHTML = '<button aria-label="less">‹</button><div class="mid"><div class="k"></div><div class="v num"></div></div><button aria-label="more">›</button>';
+  $(host).appendChild(el);
+  const [minus, mid, plus] = el.children; const kEl = mid.children[0], vEl = mid.children[1];
+  const p = { el, i: opt.i ?? 0, n: opt.n, solved:false,
+    set(i, silent){ this.i = Math.max(0, Math.min(this.n-1, i)); this.render(); if(!silent) opt.onChange && opt.onChange(this.i); },
+    render(txt){ kEl.innerHTML = opt.label + (this.solved ? '<span class="tag">AUTO</span>' : ""); vEl.textContent = txt ?? opt.fmt(this.i); },
+    setSolved(b){ this.solved=b; el.classList.toggle("solved", b); this.render(); },
+    show(txt){ vEl.textContent = txt; }
+  };
+  let rep=null, t0=null;
+  const step = d => { if(!p.solved) p.set(p.i + d); };
+  const hold = (b, d) => {
+    b.addEventListener("pointerdown", e => { e.preventDefault(); step(d); t0 = setTimeout(()=>{ rep=setInterval(()=>step(d), 90); }, 380); });
+    ["pointerup","pointerleave","pointercancel"].forEach(ev => b.addEventListener(ev, ()=>{ clearTimeout(t0); clearInterval(rep); }));
+  };
+  hold(minus,-1); hold(plus,1);
+  // horizontal scrub on the value
+  let sx=null, si=0;
+  mid.addEventListener("pointerdown", e => { if(p.solved) return; sx=e.clientX; si=p.i; mid.setPointerCapture(e.pointerId); });
+  mid.addEventListener("pointermove", e => { if(sx===null) return; const d = Math.round((e.clientX-sx)/22); if (si+d !== p.i) p.set(si+d); });
+  mid.addEventListener("pointerup", ()=> sx=null); mid.addEventListener("pointercancel", ()=> sx=null);
+  p.render(); return p;
+}
+function seg(id, val, cb){
+  const s = $(id); const btns=[...s.children];
+  const set = v => { btns.forEach(b => b.classList.toggle("on", b.dataset.v===v)); cb(v); };
+  btns.forEach(b => b.onclick = () => set(b.dataset.v));
+  set(val); return set;
+}
+
+/* ================= EXPOSURE ================= */
+const SCENES = [
+  [-4,"Night, faint starlight"],[-2,"Moonlit landscape"],[0,"Night skyline, dim street"],[2,"Distant city lights"],
+  [3,"Fireworks, candle-lit close-up"],[5,"Night street, home interior"],[7,"Bright interior, office"],
+  [8,"Stage, bright street at night"],[10,"Just after sunset"],[11,"Open shade, sunset"],
+  [12,"Heavy overcast"],[13,"Light overcast, soft shadows"],[14,"Hazy sun, weak shadows"],
+  [15,"Bright sun — Sunny 16"],[16,"Sun on sand or snow"],[18,"Very bright, intense reflections"]
+];
+const sceneFor = ev => { let best=SCENES[0]; for(const s of SCENES) if (ev >= s[0]-0.5) best=s; return best[1]; };
+const st = store.get("exp", {ev:15, n:15, t:30, iso:3, ec:9, solve:"t", nd:10});
+let EV = st.ev;
+const evR = $("evRange");
+const chipEVs = [[15,"Sunny 16"],[14,"Hazy sun"],[13,"Light overcast"],[12,"Overcast"],[11,"Open shade"],[10,"Sunset"],[7,"Indoors"],[5,"Night street"],[-2,"Moonlight"]];
+chipEVs.forEach(([v,l]) => { const c=document.createElement("button"); c.className="chip"; c.textContent=l+" · "+v; c.dataset.ev=v; c.onclick=()=>{ EV=v; evR.value=v; updEV(); }; $("evChips").appendChild(c); });
+evR.value = EV;
+evR.oninput = () => { EV = Math.round(Number(evR.value)*3)/3; updEV(); };
+function updEV(){
+  const r = Math.round(EV*3)/3;
+  const tt = thirds(r); $("evOut").innerHTML = "EV <b>" + (tt.startsWith("+") ? tt.slice(1) : tt) + "</b>";
+  $("evScene").textContent = sceneFor(r);
+  [...$("evChips").children].forEach(c => c.classList.toggle("on", Number(c.dataset.ev)===r));
+  solveExp();
+}
+
+const ECS = Array.from({length:19}, (_,i)=> (i-9)/3);
+let solve = st.solve;
+const pkN = Picker("pkN", {label:"Aperture", n:APS.length, i:st.n, fmt:i=>"f/"+APS[i], onChange:solveExp});
+const pkT = Picker("pkT", {label:"Shutter", n:SHUT.length, i:st.t, fmt:i=>SHUT[i]+(SHUTV[i]>=0.3?"s":""), onChange:solveExp});
+const pkI = Picker("pkISO", {label:"ISO", n:ISOS.length, i:st.iso, fmt:i=>ISOS[i], onChange:solveExp});
+const pkE = Picker("pkEC", {label:"Exposure comp", n:ECS.length, i:st.ec, fmt:i=>thirds(ECS[i])+" EV", onChange:solveExp});
+const pkND = Picker("pkND", {label:"ND filter", n:21, i:st.nd, fmt:i=> i===0 ? "None" : "ND"+Math.round(Math.pow(2,i))+" · "+i+" stop"+(i>1?"s":"")+" · "+(i*0.3).toFixed(1), onChange:updND});
+
+// meter scale
+(()=>{ const m=$("meter"); let h='<div class="scale"></div>'; for(let s=-3;s<=3;s+=1/3){ const x=(s+3)/6*100; const z=Math.abs(s)<1e-6; const whole=Math.abs(s-Math.round(s))<1e-6;
+  h+='<div class="tick'+(z?' z':'')+'" style="left:'+x+'%;'+(whole?'':'height:8px;top:9px')+'"></div>'; if(whole) h+='<div class="lbl" style="left:'+x+'%">'+(s>0?"+":s<0?"−":"")+Math.abs(Math.round(s))+'</div>'; }
+  h+='<div class="needle" id="needle" style="left:50%"></div>'; m.innerHTML=h; })();
+
+function nearest(arrLen, exactFn, target){ // nearest index in log domain
+  let bi=0, bd=Infinity; for(let i=0;i<arrLen;i++){ const d=Math.abs(log2(exactFn(i))-log2(target)); if(d<bd){bd=d;bi=i;} } return bi;
+}
+function solveExp(){
+  [pkN,pkT,pkI].forEach(p=>p.setSolved(false));
+  const ec = ECS[pkE.i];
+  // required: log2(N^2/t) = EV + log2(ISO/100) - EC
+  let N = apExact(pkN.i), t = shutExact(pkT.i), iso = isoExact(pkI.i);
+  let err = 0, warn = "", label = null;
+  if (solve==="t"){
+    const tx = N*N / Math.pow(2, EV + log2(iso/100) - ec);
+    if (tx > 30.5){ t = tx; label = fmtTime(tx) + " (bulb)"; pkT.setSolved(true); pkT.show(label); err = 0; }
+    else { const i = nearest(SHUT.length, shutExact, tx); pkT.set(i, true); pkT.setSolved(true); t = shutExact(i); err = log2(t/tx); if (Math.abs(err)>0.17) warn = "Needs "+fmtTime(tx)+" — outside the shutter range."; }
+  } else if (solve==="n"){
+    const nx = Math.sqrt(t * Math.pow(2, EV + log2(iso/100) - ec));
+    const i = nearest(APS.length, apExact, nx); pkN.set(i, true); pkN.setSolved(true); N = apExact(i); err = 2*log2(nx/N);
+    if (Math.abs(err)>0.17) warn = "Needs about f/"+(nx<10?nx.toFixed(1):Math.round(nx))+" — change shutter or ISO.";
+  } else {
+    const ix = 100 * N*N / (t * Math.pow(2, EV - ec));
+    const i = nearest(ISOS.length, isoExact, ix); pkI.set(i, true); pkI.setSolved(true); iso = isoExact(i); err = log2(iso/ix);
+    if (Math.abs(err)>0.17) warn = "Needs about ISO "+Math.round(ix)+" — change aperture or shutter.";
+  }
+  curShutter = t;
+  const e = Math.max(-3, Math.min(3, err));
+  $("needle").style.left = ((e+3)/6*100)+"%";
+  $("expWarn").textContent = warn || (Math.abs(err)>0.05 ? "Nearest setting is "+thirds(err)+" EV off." : "");
+  store.set("exp", {ev:EV, n:pkN.i, t:pkT.i, iso:pkI.i, ec:pkE.i, solve, nd:pkND.i});
+  updND();
+}
+seg("solveSeg", solve, v => { solve = v; solveExp(); });
+
+/* ND + timer */
+function updND(){
+  const stops = pkND.i; ndTotal = curShutter * Math.pow(2, stops);
+  $("ndOut").textContent = fmtTime(ndTotal);
+  $("ndBase").textContent = "from " + (curShutter<=30.5 ? SHUT[pkT.i]+(SHUTV[pkT.i]>=0.3?"s":"") : fmtTime(curShutter)) + (stops? "  ×" + Math.round(Math.pow(2,stops)) : "");
+  if (!timer) { $("ringTxt").textContent = ndTotal >= 1 ? fmtClock(ndTotal) : "—"; }
+  store.set("exp", {ev:EV, n:pkN.i, t:pkT.i, iso:pkI.i, ec:pkE.i, solve, nd:pkND.i});
+}
+function beep(f, d){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain();
+  o.frequency.value=f; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(0.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d); o.start(); o.stop(actx.currentTime+d);}catch(e){} }
+$("ndTimerBtn").onclick = () => {
+  if (timer){ clearInterval(timer); timer=null; $("ndTimerBtn").textContent="Start timer"; $("ringFg").style.strokeDashoffset=0; updND(); return; }
+  if (ndTotal < 1){ $("ringTxt").textContent="< 1s"; return; }
+  tLen = ndTotal; tEnd = Date.now() + tLen*1000; beep(880,.12); $("ndTimerBtn").textContent="Stop";
+  timer = setInterval(() => {
+    const left = (tEnd - Date.now())/1000;
+    $("ringTxt").textContent = fmtClock(left);
+    $("ringFg").style.strokeDashoffset = (326.7*(1 - Math.max(0,left)/tLen)).toFixed(1);
+    if (left <= 3 && left > 0 && Math.abs(left - Math.round(left)) < 0.1) beep(660,.08);
+    if (left <= 0){ clearInterval(timer); timer=null; beep(1320,.5); try{navigator.vibrate&&navigator.vibrate([300,120,300]);}catch(e){}
+      $("ndTimerBtn").textContent="Start timer"; $("ringTxt").textContent="Done"; setTimeout(()=>{ $("ringFg").style.strokeDashoffset=0; updND(); }, 2500); }
+  }, 100);
+};
+
+/* ================= LIGHT ================= */
+const POW = Array.from({length:25}, (_,i)=> -i/3);   // 0 .. -8 stops (1/1 .. 1/256)
+const powLabel = s => { const w = Math.floor(-s + 1e-6), f = Math.round((-s - w)*3); // e.g. 1/8 +0.7 style
+  if (f===0) return "1/"+Math.pow(2,w); return "1/"+Math.pow(2,w+1)+" +"+(f===1?"0.7":"0.3"); };
+const DIST = Array.from({length:40}, (_,i)=> Math.round(Math.pow(2, (i-6)/6)*10)/10); // 0.5m .. 45m in 1/3 stops of light
+const fst = store.get("flash", {p:9, n:15, d:16, iso:3, loss:0, mode:"d", gn:60});
+let fmode = fst.mode;
+$("gnIn").value = fst.gn;
+const pkFP = Picker("pkFP", {label:"Flash power", n:POW.length, i:fst.p, fmt:i=>powLabel(POW[i]), onChange:solveFlash});
+const pkFN = Picker("pkFN", {label:"Aperture", n:APS.length, i:fst.n, fmt:i=>"f/"+APS[i], onChange:solveFlash});
+const pkFD = Picker("pkFD", {label:"Flash to subject", n:DIST.length, i:fst.d, fmt:i=>DIST[i]+" m", onChange:solveFlash});
+const pkFI = Picker("pkFISO", {label:"ISO", n:ISOS.length, i:fst.iso, fmt:i=>ISOS[i], onChange:solveFlash});
+const LOSS = [[0,"Bare"],[1,"Umbrella"],[1.5,"Softbox"],[2,"Bounce"],[2.5,"Big softbox"],[3,"Diffused bounce"]];
+const pkFL = Picker("pkFL", {label:"Modifier", n:LOSS.length, i:fst.loss, fmt:i=>LOSS[i][1]+(LOSS[i][0]?" −"+LOSS[i][0]:""), onChange:solveFlash});
+$("gnIn").oninput = solveFlash;
+function solveFlash(){
+  [pkFP,pkFN,pkFD].forEach(p=>p.setSolved(false));
+  const GN = Math.max(1, Number($("gnIn").value)||1);
+  const k = Math.sqrt(isoExact(pkFI.i)/100) / Math.pow(2, LOSS[pkFL.i][0]/2);
+  let warn="";
+  if (fmode==="d"){
+    const d = GN * Math.pow(2, POW[pkFP.i]/2) * k / apExact(pkFN.i);
+    pkFD.set(nearest(DIST.length, i=>DIST[i], d), true); pkFD.setSolved(true); pkFD.show((d<10?d.toFixed(1):Math.round(d))+" m");
+  } else if (fmode==="n"){
+    const n = GN * Math.pow(2, POW[pkFP.i]/2) * k / DIST[pkFD.i];
+    const i = nearest(APS.length, apExact, n); pkFN.set(i, true); pkFN.setSolved(true);
+    if (n < 1 || n > 34) warn = "Needs f/"+n.toFixed(1)+" — move the light or change power/ISO.";
+  } else {
+    const need = apExact(pkFN.i) * DIST[pkFD.i] / (GN * k);          // = sqrt(power)
+    const stops = 2*log2(need);                                       // power in stops (0 = full)
+    const i = Math.round(-stops*3);
+    if (stops > 0.17) { pkFP.setSolved(true); pkFP.show("over full"); warn = "Not enough flash: "+thirds(stops)+" EV short at full power."; }
+    else if (i > POW.length-1) { pkFP.set(POW.length-1, true); pkFP.setSolved(true); warn = "Too much light even at 1/256 — close down or add ND."; }
+    else { pkFP.set(i, true); pkFP.setSolved(true); }
+  }
+  $("flashWarn").textContent = warn;
+  store.set("flash", {p:pkFP.i, n:pkFN.i, d:pkFD.i, iso:pkFI.i, loss:pkFL.i, mode:fmode, gn:Number($("gnIn").value)||60});
+}
+seg("flashSeg", fmode, v => { fmode=v; solveFlash(); });
+
+/* inverse square */
+const ist = store.get("isq", {d1:12, d2:18, n:18});
+const pkD1 = Picker("pkD1", {label:"Light now", n:DIST.length, i:ist.d1, fmt:i=>DIST[i]+" m", onChange:updIsq});
+const pkD2 = Picker("pkD2", {label:"Moved to", n:DIST.length, i:ist.d2, fmt:i=>DIST[i]+" m", onChange:updIsq});
+const pkIN = Picker("pkIsqN", {label:"Correct aperture now", n:APS.length, i:ist.n, fmt:i=>"f/"+APS[i], onChange:updIsq});
+function updIsq(){
+  const d1 = DIST[pkD1.i], d2 = DIST[pkD2.i];
+  const stops = -2*log2(d2/d1), pct = Math.pow(d1/d2,2)*100;
+  $("isqStops").textContent = (Math.abs(stops)<0.05 ? "0" : thirds(stops)) + " stops";
+  $("isqStops").style.color = stops < -0.05 ? "var(--bad)" : stops > 0.05 ? "var(--good)" : "";
+  $("isqPct").textContent = (pct>=10?Math.round(pct):pct.toFixed(1))+"%";
+  $("isqBar").style.width = Math.min(100, pct/2)+"%";
+  const nNew = apExact(pkIN.i) * Math.pow(2, stops/2);
+  const ni = nearest(APS.length, apExact, nNew);
+  $("isqNote").textContent = "Same light, new distance → shoot at f/"+APS[ni]+" (or move ISO/power by "+(Math.abs(stops)<0.05?"0":thirds(-stops))+" stops).";
+  store.set("isq", {d1:pkD1.i, d2:pkD2.i, n:pkIN.i});
+}
+
+/* ratio */
+const RST = Array.from({length:16}, (_,i)=> i/3);
+const pkR = Picker("pkRatio", {label:"Key over fill", n:RST.length, i:store.get("ratio",3), fmt:i=> (i? "+"+thirds(RST[i]).slice(1) : "0")+" stops", onChange:updRatio});
+function updRatio(){
+  const s = RST[pkR.i], r = Math.pow(2, s);
+  $("ratioOut").innerHTML = "<b>"+(r<10? (Math.round(r*10)/10) : Math.round(r))+"</b>:1";
+  $("ratioMood").textContent = s < 0.5 ? "Flat, high-key, beauty" : s < 1.4 ? "Soft, open portrait" : s < 2.2 ? "Classic portrait, some shape" : s < 3.2 ? "Dramatic, strong modelling" : "Low-key, chiaroscuro";
+  const fill = Math.round(235 / Math.pow(r, 0.55)); // display-ish falloff for preview
+  $("sphere").style.background = "radial-gradient(circle at 30% 32%, #fff3dc 0%, #e8c9a0 18%, rgb("+Math.round(fill*0.92)+","+Math.round(fill*0.76)+","+Math.round(fill*0.6)+") 78%, rgb("+Math.round(fill*0.6)+","+Math.round(fill*0.48)+","+Math.round(fill*0.38)+") 100%)";
+  store.set("ratio", pkR.i);
+}
+
+/* ================= COLOUR ================= */
+function k2rgb(K){
+  const t = K/100; let r,g,b;
+  r = t<=66 ? 255 : 329.698727446*Math.pow(t-60,-0.1332047592);
+  g = t<=66 ? 99.4708025861*Math.log(t)-161.1195681661 : 288.1221695283*Math.pow(t-60,-0.0755148492);
+  b = t>=66 ? 255 : (t<=19 ? 0 : 138.5177312231*Math.log(t-10)-305.0447927307);
+  const c = v => Math.max(0, Math.min(255, Math.round(v)));
+  return [c(r),c(g),c(b)];
+}
+const SOURCES = [[1900,"Candle, firelight"],[2200,"Sodium street lamp"],[2700,"Household bulb"],[3200,"Studio tungsten"],[3500,"Sunrise / sunset"],
+  [4000,"Cool-white LED, fluorescent"],[4800,"Early morning sun"],[5500,"Daylight, flash"],[6500,"Overcast"],[7500,"Heavy overcast"],[9000,"Open shade"],[11000,"Blue sky, blue hour"]];
+const srcFor = K => { let b=SOURCES[0], bd=Infinity; for(const s of SOURCES){ const d=Math.abs(1e6/s[0]-1e6/K); if(d<bd){bd=d;b=s;} } return b[1]; };
+const kR = $("kRange");
+kR.value = store.get("kelvin", 5500);
+[[1900,"Candle"],[2700,"Bulb"],[3200,"Tungsten"],[4000,"LED"],[5500,"Daylight"],[6500,"Cloudy"],[9000,"Shade"]].forEach(([k,l])=>{
+  const c=document.createElement("button"); c.className="chip"; c.textContent=l+" "+k; c.dataset.k=k; c.onclick=()=>{ kR.value=k; updK(); }; $("kChips").appendChild(c); });
+kR.oninput = updK;
+function updK(){
+  const K = Number(kR.value), [r,g,b] = k2rgb(K);
+  $("kOut").innerHTML = "<b>"+K+"</b>K";
+  $("kName").textContent = srcFor(K);
+  $("kMired").textContent = Math.round(1e6/K)+" mired";
+  $("kSwatch").style.background = "linear-gradient(135deg, rgb("+r+","+g+","+b+"), rgb("+Math.round(r*.82)+","+Math.round(g*.82)+","+Math.round(b*.82)+"))";
+  $("kSwTxt").textContent = "light at "+K+"K";
+  [...$("kChips").children].forEach(c=>c.classList.toggle("on", Number(c.dataset.k)===K));
+  store.set("kelvin", K);
+}
+
+/* gels */
+const GELS = [["Full CTO",159,0.7],["½ CTO",109,0.5],["¼ CTO",64,0.3],["⅛ CTO",26,0.2],
+              ["Full CTB",-137,1.7],["½ CTB",-78,1],["¼ CTB",-35,0.5],["⅛ CTB",-18,0.3]];
+const KS = []; for(let k=1900;k<=12000;k+=100) KS.push(k);
+const gst = store.get("gel", {s:KS.indexOf(5600), t:KS.indexOf(3200)});
+const pkGs = Picker("pkGs", {label:"Your light", n:KS.length, i:gst.s, fmt:i=>KS[i]+"K", onChange:updGel});
+const pkGt = Picker("pkGt", {label:"Match to", n:KS.length, i:gst.t, fmt:i=>KS[i]+"K", onChange:updGel});
+[[3200,"Tungsten"],[2700,"Bulb"],[4000,"LED"],[5600,"Daylight"],[6500,"Cloudy"]].forEach(([k,l])=>{
+  const c=document.createElement("button"); c.className="chip"; c.textContent="→ "+l; c.onclick=()=>pkGt.set(KS.indexOf(k)); $("gtChips").appendChild(c); });
+function updGel(){
+  const s = KS[pkGs.i], t = KS[pkGt.i];
+  const need = 1e6/t - 1e6/s;
+  $("gShift").textContent = (need>0?"+":"")+Math.round(need)+" mired";
+  $("gDir").textContent = Math.abs(need)<10 ? "Close enough — no gel needed." : need>0 ? "Warm it up with CTO (orange)." : "Cool it down with CTB (blue).";
+  // try none, single gels, and pairs of the same family
+  const combos = [{n:"No gel", m:0, l:0}];
+  GELS.forEach((g,i)=>{ combos.push({n:g[0], m:g[1], l:g[2]}); GELS.forEach((h,j)=>{ if(j>i && Math.sign(g[1])===Math.sign(h[1])) combos.push({n:g[0]+" + "+h[0], m:g[1]+h[1], l:g[2]+h[2]}); }); });
+  combos.forEach(c => c.err = Math.abs(need - c.m) + (c.n.includes("+") ? 6 : 0));
+  combos.sort((a,b)=>a.err-b.err);
+  const top = combos.slice(0,3);
+  $("gTable").innerHTML = top.map((c,i)=>{ const resK = Math.round(1e6/(1e6/s + c.m)/50)*50;
+    return '<tr><td>'+(i===0?'<b style="color:var(--amber)">'+c.n+'</b>':c.n)+'<div class="dim" style="font-size:11px">'+(c.m>0?"+":"")+c.m+' mired · −'+c.l.toFixed(1)+' stop</div></td><td>'+resK+'K</td></tr>'; }).join("");
+  store.set("gel", {s:pkGs.i, t:pkGt.i});
+}
+
+/* camera white-balance meter */
+let stream=null, raf=null, held=false, lockK=null;
+const cv = document.createElement("canvas"); cv.width=48; cv.height=64; const cx = cv.getContext("2d", {willReadFrequently:true});
+const lin = v => { v/=255; return v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); };
+function cctFromRGB(r,g,b){
+  const R=lin(r),G=lin(g),B=lin(b);
+  const X=0.4124*R+0.3576*G+0.1805*B, Y=0.2126*R+0.7152*G+0.0722*B, Z=0.0193*R+0.1192*G+0.9505*B;
+  const s=X+Y+Z; if (s<=0) return null;
+  const x=X/s, y=Y/s; const n=(x-0.3320)/(0.1858-y);
+  const T = 449*n*n*n + 3525*n*n + 6823.3*n + 5520.33;
+  const den = -2*x+12*y+3, u=4*x/den, v=6*y/den;
+  const up = (0.860117757+1.54118254e-4*T+1.28641212e-7*T*T)/(1+8.42420235e-4*T+7.08145163e-7*T*T);
+  const vp = (0.317398726+4.22806245e-5*T+4.20481691e-8*T*T)/(1-2.89741816e-5*T+1.61456053e-7*T*T);
+  const duv = Math.sign(v-vp)*Math.hypot(u-up, v-vp);
+  return {T, duv};
+}
+async function startCam(){
+  $("camStatus").textContent = "Starting camera…";
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1280}}, audio:false});
+  }catch(e){
+    $("camStatus").textContent = "Camera not available ("+(e.name||e)+"). Allow camera access for Lumen in Settings → Apps → Lumen → Permissions, then try again.";
+    return;
+  }
+  const v = $("vid"); v.srcObject = stream; try{ await v.play(); }catch(e){}
+  $("cam").classList.add("on"); $("camBtn").textContent = "Stop camera"; held=false; $("holdBtn").textContent="Hold";
+  lockK = null; smooth = null;
+  const track = stream.getVideoTracks()[0];
+  try{
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if (caps.whiteBalanceMode && caps.whiteBalanceMode.includes("manual") && caps.colorTemperature){
+      const k = Math.max(caps.colorTemperature.min, Math.min(caps.colorTemperature.max, 5500));
+      await track.applyConstraints({advanced:[{whiteBalanceMode:"manual", colorTemperature:k}]});
+      lockK = k;
+      $("camStatus").textContent = "White balance locked at "+k+"K, so readings show the real colour of the light. Fill the square with a grey card or white paper.";
+    } else {
+      $("camStatus").textContent = "This phone won't let the app lock white balance, so the camera is still auto-correcting. The reading shows only the leftover cast after auto WB.";
+    }
+  }catch(e){ $("camStatus").textContent = "Couldn't lock white balance ("+(e.name||e)+"). Readings show only the leftover cast after auto WB."; }
+  loop();
+}
+function stopCam(){ if(raf) cancelAnimationFrame(raf); raf=null; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  $("cam").classList.remove("on"); $("camBtn").textContent = "Start camera"; }
+let smooth=null;
+function loop(){
+  raf = requestAnimationFrame(loop);
+  const v = $("vid"); if (held || v.readyState < 2) return;
+  const vw=v.videoWidth, vh=v.videoHeight; if(!vw) return;
+  const side = Math.min(vw,vh)*0.26;
+  cx.drawImage(v, (vw-side)/2, (vh-side)/2, side, side, 0, 0, cv.width, cv.height);
+  const d = cx.getImageData(0,0,cv.width,cv.height).data;
+  let R=0,G=0,B=0,c=0;
+  for(let i=0;i<d.length;i+=4){ const r=d[i],g=d[i+1],b=d[i+2]; const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+    if (mx>250 || mx<12) continue; R+=r;G+=g;B+=b;c++; }
+  if (c < 20){ $("camK").textContent = "too dark / bright"; $("camTint").textContent=""; return; }
+  R/=c;G/=c;B/=c;
+  smooth = smooth ? smooth.map((s,i)=> s*0.85 + [R,G,B][i]*0.15) : [R,G,B];
+  const [r,g,b] = smooth;
+  $("camDot").style.background = "rgb("+Math.round(r)+","+Math.round(g)+","+Math.round(b)+")";
+  const res = cctFromRGB(r,g,b); if(!res) return;
+  let T = res.T;
+  if (lockK){ const m = 1e6/lockK + (1e6/T - 1e6/6504); T = 1e6/Math.max(60, m); }
+  T = Math.max(1500, Math.min(15000, T));
+  const k = Math.round(T/50)*50;
+  $("camK").textContent = (lockK ? "" : "Δ ") + k + " K";
+  const duv = res.duv;
+  $("camTint").textContent = Math.abs(duv) < 0.003 ? "Tint neutral" :
+    duv > 0 ? "Green cast — add magenta (Minus-Green gel)" : "Magenta cast — add green (Plus-Green gel)";
+}
+$("camBtn").onclick = () => stream ? stopCam() : startCam();
+$("holdBtn").onclick = () => { held=!held; $("holdBtn").textContent = held ? "Live" : "Hold"; };
+
+/* ---------- tabs ---------- */
+const tabs = [...document.querySelectorAll("nav button")];
+function showTab(id){
+  tabs.forEach(b=>b.classList.toggle("on", b.dataset.t===id));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on", s.id===id));
+  if (id !== "t-wb" && stream) stopCam();
+  window.scrollTo(0,0); store.set("tab", id);
+  if (id === "t-drive" && window.lumenDriveRefresh) window.lumenDriveRefresh();
+}
+tabs.forEach(b => b.onclick = () => showTab(b.dataset.t));
+document.addEventListener("visibilitychange", ()=>{ if (document.hidden && stream) stopCam(); });
+
+updEV(); solveFlash(); updIsq(); updRatio(); updK(); updGel();
+showTab(store.get("tab","t-exp"));
+
+/* Android back button */
+window.lumenBack = () => {
+  const cur = document.querySelector("section.tab.on").id;
+  if (cur === "t-drive" && window.lumenDriveBack && window.lumenDriveBack()) return true;
+  if (cur !== "t-exp") { showTab("t-exp"); return true; }
+  return false;
+};
+</script>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="drive.js"></script>
+</body>
+</html>
