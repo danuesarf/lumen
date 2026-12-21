@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private lateinit var web: WebView
+    private lateinit var meter: LightMeter
+    private lateinit var sensors: SensorHub
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingPermission: PermissionRequest? = null
     @Volatile private var pendingAuth: String? = null
@@ -121,6 +123,10 @@ class MainActivity : ComponentActivity() {
         fileCallback = null
     }
 
+    private val meterPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) meter.start() else js("window.lumenMeter && lumenMeter.error('camera-denied')")
+    }
+
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         pendingPermission?.let { if (granted) it.grant(it.resources) else it.deny() }
         pendingPermission = null
@@ -189,6 +195,11 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(root)
 
+        meter = LightMeter(this, root,
+            onReading = { r -> js("window.lumenMeter && lumenMeter.reading(${r})") },
+            onError = { msg -> js("window.lumenMeter && lumenMeter.error(${q(msg)})") })
+        sensors = SensorHub(this) { key, values, acc -> js("window.lumenSensor && lumenSensor(${q(key)}, $values, $acc)") }
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(START)
         handleLink(intent)
 
@@ -200,6 +211,9 @@ class MainActivity : ComponentActivity() {
             }
         })
     }
+
+    override fun onPause() { super.onPause(); meter.pause(); sensors.pause() }
+    override fun onResume() { super.onResume(); meter.resume(); sensors.resume() }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -228,6 +242,40 @@ class MainActivity : ComponentActivity() {
     }
 
     inner class Bridge {
+        private val dp get() = resources.displayMetrics.density
+
+        @JavascriptInterface
+        fun meterStart() = runOnUiThread {
+            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) meter.start()
+            else meterPermission.launch(Manifest.permission.CAMERA)
+        }
+
+        @JavascriptInterface
+        fun sensorsList(): String = sensors.list()
+
+        @JavascriptInterface
+        fun sensorStart(key: String): Boolean { var ok = false; val l = java.util.concurrent.CountDownLatch(1); runOnUiThread { ok = sensors.start(key); l.countDown() }; l.await(); return ok }
+
+        @JavascriptInterface
+        fun sensorStop(key: String) = runOnUiThread { sensors.stop(key) }
+
+        @JavascriptInterface
+        fun meterStop() = runOnUiThread { meter.stop() }
+
+        @JavascriptInterface
+        fun meterRect(x: Float, y: Float, w: Float, h: Float, clipTop: Float, clipBottom: Float) = runOnUiThread {
+            meter.setRect((x * dp).toInt(), (y * dp).toInt(), (w * dp).toInt(), (h * dp).toInt(), (clipTop * dp).toInt(), (clipBottom * dp).toInt())
+        }
+
+        @JavascriptInterface
+        fun meterMode(mode: String) = runOnUiThread { meter.setMode(mode) }
+
+        @JavascriptInterface
+        fun meterLock(on: Boolean) = runOnUiThread { meter.setLock(on) }
+
+        @JavascriptInterface
+        fun meterWb(mode: String) = runOnUiThread { meter.setWbMode(mode) }
+
         @JavascriptInterface
         fun pickFiles() = runOnUiThread { pickUploads.launch(arrayOf("*/*")) }
 

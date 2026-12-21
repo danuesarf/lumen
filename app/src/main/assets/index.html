@@ -94,6 +94,10 @@ nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width
 nav button.on{color:var(--amber)}
 .note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.45}
 
+/* meter */
+.vf{position:relative;margin-top:10px;width:100%;aspect-ratio:4/3;border-radius:12px;background:#000;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px;text-align:center;padding:0 16px}
+#srcSeg button{padding:7px 12px;font-size:12px}
+#holdMeter.on,#wbHold.on{background:var(--amber);color:#1a1307}
 /* drive */
 .dv-top{display:flex;gap:8px;align-items:center}
 .dv-top .numin{margin-top:0;font-size:15px;padding:11px 12px}
@@ -134,14 +138,31 @@ nav button.on{color:var(--amber)}
 <!-- ================= EXPOSURE ================= -->
 <section class="tab on" id="t-exp">
   <div class="card">
-    <h2>Light level</h2>
-    <p class="sub">Scene brightness as EV at ISO 100. Pick a scene or slide.</p>
-    <div class="lcd row between">
-      <div><div class="label">Exposure value</div><div class="big num" id="evOut">EV <b>15</b></div></div>
-      <div style="text-align:right;max-width:55%"><div class="label">Scene</div><div id="evScene" style="font-size:14px;margin-top:4px">Bright sun</div></div>
+    <div class="row between"><h2>Light meter</h2>
+      <div class="seg" id="srcSeg" style="padding:2px"><button data-v="cam">Camera</button><button data-v="inc">Incident</button><button data-v="man">Manual</button></div></div>
+    <div id="camBox">
+      <div class="vf" id="vf"><span id="vfMsg">Starting camera…</span></div>
+      <div class="seg mt" id="modeSeg"><button data-v="average">Average</button><button data-v="center">Center</button><button data-v="spot">Spot · tap</button></div>
     </div>
-    <input type="range" id="evRange" min="-6" max="20" step="0.3333333" value="15">
-    <div class="chips" id="evChips"></div>
+    <div id="incBox" style="display:none">
+      <div class="lcd mt" style="text-align:center;padding:18px 14px">
+        <div class="label">Light falling on the phone</div>
+        <div class="num" id="luxOut" style="font-size:40px;font-weight:300;margin-top:4px">— lux</div>
+      </div>
+      <p class="note">Hold the phone at your subject with the <b>screen facing the camera position</b>. The light sensor sits next to the front camera, so don't cover it. Incident readings ignore how bright or dark the subject is, like a handheld meter's white dome.</p>
+    </div>
+    <div class="lcd row between mt">
+      <div><div class="label">Exposure value</div><div class="big num" id="evOut">EV <b>15</b></div></div>
+      <div style="text-align:right;max-width:55%"><div class="label">Scene</div><div id="evScene" style="font-size:14px;margin-top:4px">Bright sun</div>
+        <div class="num" id="camRaw" style="font-size:11px;color:var(--amber-dim);margin-top:6px"></div></div>
+    </div>
+    <div id="camCtl" class="grid2 mt" style="align-items:end"><button class="btn ghost" id="holdMeter" style="height:58px">Hold</button><div id="pkCal"></div></div>
+    <div id="manBox">
+      <p class="sub" style="margin-top:10px">Scene brightness as EV at ISO 100. Pick a scene or slide.</p>
+      <input type="range" id="evRange" min="-6" max="20" step="0.3333333" value="15">
+      <div class="chips" id="evChips"></div>
+    </div>
+    <div class="warn" id="meterWarn"></div>
   </div>
 
   <div class="card">
@@ -166,6 +187,26 @@ nav button.on{color:var(--amber)}
         <div class="num" id="ndOut" style="font-size:28px;color:var(--amber);margin:4px 0 2px">—</div>
         <div class="dim num" id="ndBase" style="font-size:12px"></div>
         <button class="btn wide mt" id="ndTimerBtn">Start timer</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="levelCard">
+    <h2>Level &amp; compass</h2>
+    <p class="sub" id="levelSub">Straight horizons and where the camera is pointing.</p>
+    <div class="row" style="gap:16px">
+      <svg viewBox="0 0 140 140" style="width:140px;height:140px;flex:0 0 auto">
+        <circle cx="70" cy="70" r="64" fill="#0b0c0e" stroke="#2a2e36"/>
+        <circle cx="70" cy="70" r="14" fill="none" stroke="#2a2e36"/>
+        <line x1="6" y1="70" x2="134" y2="70" stroke="#2a2e36"/><line x1="70" y1="6" x2="70" y2="134" stroke="#2a2e36"/>
+        <g id="lvHorizon"><line x1="14" y1="70" x2="126" y2="70" stroke="#ffb547" stroke-width="3" stroke-linecap="round"/></g>
+        <circle id="lvBubble" cx="70" cy="70" r="11" fill="rgba(255,181,71,.25)" stroke="#ffb547" stroke-width="2" style="display:none"/>
+      </svg>
+      <div style="flex:1">
+        <div class="label" style="color:var(--muted);font-size:11px;letter-spacing:.14em" id="lvMode">HORIZON</div>
+        <div class="num" id="lvAngle" style="font-size:34px;font-weight:300">—</div>
+        <div class="dim num" id="lvTilt" style="font-size:12px;margin-top:2px"></div>
+        <div class="fl">Camera facing</div>
+        <div class="num" id="lvHeading" style="font-size:20px;margin-top:4px">—</div>
       </div>
     </div>
   </div>
@@ -212,10 +253,47 @@ nav button.on{color:var(--amber)}
     <div id="pkRatio"></div>
     <div class="note">Ratio = 2<sup>stops</sup> : 1 (key reading vs fill reading). Some people count key + fill on the lit side, which reads one step higher (1 stop = 3:1).</div>
   </div>
+  <div class="card">
+    <h2>Phone sensors</h2>
+    <p class="sub">Every sensor this phone shares with apps. Tap one to see live values.</p>
+    <button class="btn ghost wide" id="sensBtn">Show sensors</button>
+    <div id="sensLive" class="lcd mt num" style="display:none;font-size:13px;word-break:break-all"></div>
+    <table class="g" id="sensTable"></table>
+  </div>
 </section>
 
 <!-- ================= COLOUR ================= -->
 <section class="tab" id="t-wb">
+  <div class="card">
+    <h2>White balance meter</h2>
+    <div id="wbNative" style="display:none">
+      <p class="sub" id="wbSub"></p>
+      <div class="seg" id="wbSeg"><button data-v="auto">Auto · no card</button><button data-v="card">Grey card</button></div>
+      <div class="vf" id="vf2"><span id="vf2Msg">Starting camera…</span></div>
+      <div class="lcd row between mt">
+        <div class="row"><div class="dot" id="wbDot" style="width:30px;height:30px;border-radius:8px"></div>
+          <div><div class="num" id="wbK" style="font-size:30px;font-weight:300">— K</div><div class="dim" id="wbTint" style="font-size:12px"></div></div></div>
+        <button class="btn ghost" id="wbHold" style="padding:9px 14px">Hold</button>
+      </div>
+      <button class="btn ghost wide mt" id="wbUse">Use in Colour temperature ↑</button>
+      <div class="warn" id="wbWarn"></div>
+    </div>
+    <div id="wbWeb">
+    <p class="sub">Point the rear camera at a grey card or white paper under the light you want to measure.</p>
+    <button class="btn wide" id="camBtn">Start camera</button>
+    <div class="cam" id="cam">
+      <video id="vid" playsinline muted autoplay></video>
+      <div class="ret"></div>
+      <div class="hud">
+        <div class="row between">
+          <div class="row"><div class="dot" id="camDot"></div><div><div class="num" id="camK" style="font-size:24px;color:var(--amber)">— K</div><div class="dim" id="camTint" style="font-size:12px"></div></div></div>
+          <button class="btn ghost" id="holdBtn" style="padding:9px 14px">Hold</button>
+        </div>
+      </div>
+    </div>
+    <div class="note" id="camStatus">Readings are an estimate. They work best when the phone can lock its own white balance; the app tries to set it to daylight first.</div>
+    </div>
+  </div>
   <div class="card kelvin">
     <h2>Colour temperature</h2>
     <p class="sub">Set your camera's Kelvin WB to the light's temperature to make it neutral.</p>
@@ -242,22 +320,6 @@ nav button.on{color:var(--amber)}
     <div class="note">Gel values are typical LEE filter shifts. Each gel also costs some light (shown as stops).</div>
   </div>
 
-  <div class="card">
-    <h2>White balance meter</h2>
-    <p class="sub">Point the rear camera at a grey card or white paper under the light you want to measure.</p>
-    <button class="btn wide" id="camBtn">Start camera</button>
-    <div class="cam" id="cam">
-      <video id="vid" playsinline muted autoplay></video>
-      <div class="ret"></div>
-      <div class="hud">
-        <div class="row between">
-          <div class="row"><div class="dot" id="camDot"></div><div><div class="num" id="camK" style="font-size:24px;color:var(--amber)">— K</div><div class="dim" id="camTint" style="font-size:12px"></div></div></div>
-          <button class="btn ghost" id="holdBtn" style="padding:9px 14px">Hold</button>
-        </div>
-      </div>
-    </div>
-    <div class="note" id="camStatus">Readings are an estimate. They work best when the phone can lock its own white balance; the app tries to set it to daylight first.</div>
-  </div>
 </section>
 
 <!-- ================= FILES ================= -->
@@ -666,10 +728,205 @@ function showTab(id){
   if (id !== "t-wb" && stream) stopCam();
   window.scrollTo(0,0); store.set("tab", id);
   if (id === "t-drive" && window.lumenDriveRefresh) window.lumenDriveRefresh();
+  if (typeof meterSync === "function") meterSync();
+  if (typeof sensorsSync === "function") sensorsSync();
 }
 tabs.forEach(b => b.onclick = () => showTab(b.dataset.t));
 document.addEventListener("visibilitychange", ()=>{ if (document.hidden && stream) stopCam(); });
 
+
+/* ================= CAMERA LIGHT METER ================= */
+const NM = window.LumenNative && window.LumenNative.meterStart ? window.LumenNative : null;
+const mst = store.get("meter", {src: "cam", mode: "average", cal: 6});
+let rectPending = false, luxSmooth = null, liveKey = null;
+const sensOn = new Set();
+let wbSrc = store.get("wbsrc", "auto"), wbHeld = false, wbSmooth = null, wbLast = null, wbNoCal = 0;
+let meterSrc = NM ? mst.src : "man", meterOn = null, meterHeld = false, evSmooth = null, meterMode = mst.mode;
+const CALS = Array.from({length:13}, (_,i)=> (i-6)/3);
+const pkCal = Picker("pkCal", {label:"Calibration", n:CALS.length, i:mst.cal, fmt:i=> (CALS[i]===0?"0":thirds(CALS[i]))+" EV", onChange:()=>{ saveMeter(); evSmooth=null; }});
+function saveMeter(){ store.set("meter", {src: meterSrc, mode: meterMode, cal: pkCal.i}); }
+seg("modeSeg", meterMode, v => { meterMode = v; saveMeter(); if (NM && meterOn) NM.meterMode(v); });
+const setSrc = seg("srcSeg", meterSrc, v => {
+  if (v !== "man" && !NM) { $("meterWarn").textContent = "The camera and incident meters work in the Lumen Android app."; setTimeout(()=>setSrc("man"),0); return; }
+  meterSrc = v; saveMeter(); luxSmooth = null;
+  $("camBox").style.display = v === "cam" ? "" : "none";
+  $("incBox").style.display = v === "inc" ? "" : "none";
+  $("camCtl").style.display = v === "man" ? "none" : "";
+  $("manBox").style.display = v === "man" ? "" : "none";
+  $("camRaw").textContent = ""; $("meterWarn").textContent = "";
+  meterSync(); if (typeof sensorsSync === "function") sensorsSync();
+});
+$("holdMeter").onclick = () => {
+  meterHeld = !meterHeld; $("holdMeter").classList.toggle("on", meterHeld); $("holdMeter").textContent = meterHeld ? "Held — tap to release" : "Hold";
+  if (NM) NM.meterLock(meterHeld);
+};
+function camTarget(){
+  if (!NM || document.hidden) return null;
+  if ($("t-exp").classList.contains("on") && meterSrc === "cam") return "vf";
+  if ($("t-wb").classList.contains("on")) return "vf2";
+  return null;
+}
+function meterSync(){
+  const want = camTarget();
+  if (want !== meterOn){
+    if (meterOn) NM.meterStop();
+    meterOn = want; evSmooth = null; wbSmooth = null;
+    if (want){
+      $(want === "vf" ? "vfMsg" : "vf2Msg").textContent = "Starting camera…";
+      NM.meterStart();
+      NM.meterMode(want === "vf" ? meterMode : "center");
+      NM.meterLock(want === "vf" && meterHeld);
+      NM.meterWb(want === "vf2" ? wbSrc : "auto");
+    }
+  }
+  if (want) sendRect();
+}
+function sendRect(){
+  if (!NM || !meterOn || rectPending) return;
+  rectPending = true;
+  requestAnimationFrame(() => {
+    rectPending = false;
+    const r = $(meterOn).getBoundingClientRect();
+    const top = document.querySelector("header").getBoundingClientRect().bottom;
+    const bottom = document.querySelector("nav").getBoundingClientRect().top;
+    NM.meterRect(r.left, r.top, r.width, r.height, Math.max(0, top - r.top), Math.min(r.height, bottom - r.top));
+  });
+}
+window.addEventListener("scroll", sendRect, {passive:true});
+window.addEventListener("resize", sendRect);
+if (window.ResizeObserver) new ResizeObserver(sendRect).observe(document.body);
+document.addEventListener("visibilitychange", meterSync);
+window.lumenMeter = {
+  reading(r){
+    if (meterOn === "vf2") return wbReading(r);
+    if (meterSrc !== "cam" || r.card) return;
+    $("vfMsg").textContent = "";
+    const raw = log2(r.n*r.n/r.t) - log2(r.iso/100);           // EV100 chosen by the camera's auto-exposure
+    const ev = raw + CALS[pkCal.i];
+    $("camRaw").textContent = "camera " + fmtTime(r.t) + " · ISO " + Math.round(r.iso) + " · f/" + (Math.round(r.n*10)/10) + (r.locked ? " · locked" : "");
+    if (meterHeld) return;
+    evSmooth = evSmooth === null ? ev : evSmooth*0.6 + ev*0.4;
+    const target = Math.round(evSmooth*3)/3;
+    if (Math.abs(evSmooth - EV) > 0.22 || evSmooth === ev){ EV = Math.max(-6, Math.min(20, target)); evR.value = EV; updEV(); }
+    $("meterWarn").textContent = (r.ae === 4) ? "Too dark for the camera to meter accurately." : "";
+  },
+  error(msg){
+    $("vfMsg").textContent = ""; $("vf2Msg").textContent = "";
+    if (meterOn === "vf2"){ $("wbWarn").textContent = msg === "camera-denied" ? "Camera permission is off. Allow it in Settings → Apps → Lumen → Permissions." : (msg === "no-metadata" ? "" : msg); if (msg === "camera-denied"){ meterOn = null; NM.meterStop(); } return; }
+    $("meterWarn").textContent =
+      msg === "camera-denied" ? "Camera permission is off. Allow it in Settings → Apps → Lumen → Permissions, or use Manual." :
+      msg === "no-metadata" ? "This camera doesn't report its exposure, so it can't meter. Use Manual." : msg;
+    if (msg === "camera-denied" || msg === "no-metadata"){ meterOn = false; if (NM) NM.meterStop(); setSrc("man"); }
+  }
+};
+
+
+/* ---- white balance from the camera (no grey card) or optional grey card ---- */
+function duvFrom(x, y, T){
+  const den = -2*x+12*y+3, u = 4*x/den, v = 6*y/den;
+  const up = (0.860117757+1.54118254e-4*T+1.28641212e-7*T*T)/(1+8.42420235e-4*T+7.08145163e-7*T*T);
+  const vp = (0.317398726+4.22806245e-5*T+4.20481691e-8*T*T)/(1-2.89741816e-5*T+1.61456053e-7*T*T);
+  return Math.sign(v-vp)*Math.hypot(u-up, v-vp);
+}
+function showWB(T, duv){
+  const m = 1e6/Math.max(1000, Math.min(20000, T));
+  wbSmooth = wbSmooth === null ? m : wbSmooth*0.7 + m*0.3;
+  const K = Math.round(1e6/wbSmooth/50)*50;
+  wbLast = K;
+  const [r,g,b] = k2rgb(K);
+  $("wbDot").style.background = "rgb("+r+","+g+","+b+")";
+  $("wbK").textContent = K + " K";
+  $("wbTint").textContent = srcFor(K) + " · " + (Math.abs(duv) < 0.003 ? "tint neutral" : duv > 0 ? "green cast → add magenta" : "magenta cast → add green");
+}
+function wbReading(r){
+  $("vf2Msg").textContent = "";
+  if (wbHeld) return;
+  if (wbSrc === "card"){
+    if (!r.card) return;
+    const res = cctFromRGB(r.card[0], r.card[1], r.card[2]); if (!res) return;
+    // the frame is white-balanced for daylight (~5500 K): undo that to get the light's own temperature
+    const T = 1e6 / Math.max(60, 1e6/5500 + (1e6/res.T - 1e6/6504));
+    showWB(T, res.duv); $("wbWarn").textContent = ""; return;
+  }
+  if (r.card) return;
+  if (r.cct){ wbNoCal = 0; showWB(r.cct, duvFrom(r.x, r.y, r.cct)); $("wbWarn").textContent = ""; }
+  else if (r.t && ++wbNoCal > 8) $("wbWarn").textContent = "This camera doesn't share its colour calibration with apps. Switch to Grey card mode.";
+}
+if (NM){ $("wbNative").style.display = ""; $("wbWeb").style.display = "none"; }
+const setWbSub = () => $("wbSub").innerHTML = wbSrc === "auto"
+  ? "Point the camera at the scene. No grey card needed: Lumen reads the camera's own white-balance estimate, using its factory colour calibration."
+  : "Fill the centre with a grey card or white paper under the light you're measuring. The camera's white balance is fixed to daylight while you measure.";
+seg("wbSeg", wbSrc, v => { wbSrc = v; store.set("wbsrc", v); wbSmooth = null; setWbSub(); if (NM && meterOn === "vf2") NM.meterWb(v); });
+$("wbHold").onclick = () => { wbHeld = !wbHeld; $("wbHold").textContent = wbHeld ? "Live" : "Hold"; $("wbHold").classList.toggle("on", wbHeld); };
+$("wbUse").onclick = () => { if (!wbLast) return; kR.value = Math.max(1500, Math.min(12000, wbLast)); updK(); window.scrollTo({top:0, behavior:"smooth"}); };
+/* ================= PHONE SENSORS ================= */
+const SENS = NM && NM.sensorsList ? (()=>{ try { return JSON.parse(NM.sensorsList()); } catch(e){ return null; } })() : null;
+function sensor(key, on){ if (!NM || !NM.sensorStart) return false; if (on && !sensOn.has(key)){ const ok = NM.sensorStart(key); if (ok) sensOn.add(key); return ok; } if (!on && sensOn.has(key)){ NM.sensorStop(key); sensOn.delete(key); } return true; }
+if (!SENS || !SENS.light) { const b = document.querySelector('#srcSeg button[data-v=inc]'); if (b) b.style.display = "none"; }
+const handlers = {
+  light(v){
+    if (meterSrc !== "inc") return;
+    const lux = Math.max(0.01, v[0]);
+    luxSmooth = luxSmooth === null ? lux : luxSmooth*0.6 + lux*0.4;
+    $("luxOut").textContent = (luxSmooth < 10 ? luxSmooth.toFixed(1) : Math.round(luxSmooth).toLocaleString()) + " lux";
+    if (meterHeld) return;
+    const ev = log2(luxSmooth/2.5) + CALS[pkCal.i];               // incident: EV100 = log2(E/2.5), C = 250
+    if (Math.abs(ev - EV) > 0.22){ EV = Math.max(-6, Math.min(20, Math.round(ev*3)/3)); evR.value = EV; updEV(); }
+    $("meterWarn").textContent = lux < 1 ? "Very dark — the light sensor is at the bottom of its range." : "";
+  },
+  orientation(v){
+    const ux = v[4], uy = v[5], uz = v[6];
+    const flat = Math.abs(uz) > 0.82;
+    const card = $("levelCard");
+    if (flat){
+      // phone flat (top-down shots): bubble shows tilt in both axes
+      const tx = Math.asin(Math.max(-1,Math.min(1,ux)))*57.2958, ty = Math.asin(Math.max(-1,Math.min(1,uy)))*57.2958;
+      const b = $("lvBubble"); b.style.display = ""; $("lvHorizon").style.display = "none";
+      b.setAttribute("cx", 70 - Math.max(-50,Math.min(50, tx*5))); b.setAttribute("cy", 70 + Math.max(-50,Math.min(50, ty*5)));
+      const off = Math.hypot(tx, ty);
+      $("lvMode").textContent = "FLAT · TOP-DOWN"; $("lvAngle").textContent = off.toFixed(1) + "°";
+      $("lvAngle").style.color = off < 0.7 ? "var(--good)" : ""; $("lvTilt").textContent = "x " + tx.toFixed(1) + "°  ·  y " + ty.toFixed(1) + "°";
+      $("lvHeading").textContent = heading(v[0], v[3]);
+    } else {
+      // phone upright: horizon roll + forward/back tilt (converging verticals)
+      const roll = Math.atan2(ux, uy)*57.2958, tilt = Math.asin(Math.max(-1,Math.min(1,uz)))*57.2958;
+      $("lvBubble").style.display = "none"; $("lvHorizon").style.display = "";
+      $("lvHorizon").setAttribute("transform", "rotate(" + (-roll).toFixed(1) + " 70 70)");
+      $("lvMode").textContent = "HORIZON"; $("lvAngle").textContent = (Math.abs(roll) < 0.05 ? 0 : roll).toFixed(1) + "°";
+      $("lvAngle").style.color = Math.abs(roll) < 0.5 ? "var(--good)" : "";
+      $("lvTilt").textContent = Math.abs(tilt) < 1 ? "verticals straight" : (tilt > 0 ? "tilted up " : "tilted down ") + Math.abs(tilt).toFixed(1) + "° — verticals will converge";
+      $("lvHeading").textContent = heading(v[7], v[3]);
+    }
+  }
+};
+function heading(deg, mag){
+  if (!mag) return "no compass";
+  const d = (deg + 360) % 360, dirs = ["N","NE","E","SE","S","SW","W","NW"];
+  return Math.round(d) + "° " + dirs[Math.round(d/45) % 8];
+}
+window.lumenSensor = (key, v, acc) => {
+  if (handlers[key]) return handlers[key](v);
+  if (key === liveKey) $("sensLive").textContent = SENS.sensors[Number(key.slice(4))].name + "\n" + v.map(x => Math.round(x*1000)/1000).join("  ·  ") + (acc < 2 ? "   (low accuracy)" : "");
+};
+function sensorsSync(){
+  const vis = !document.hidden, tab = document.querySelector("section.tab.on").id;
+  sensor("light", vis && tab === "t-exp" && meterSrc === "inc");
+  sensor("orientation", vis && tab === "t-exp");
+  if (liveKey) sensor(liveKey, vis && tab === "t-light");
+}
+document.addEventListener("visibilitychange", sensorsSync);
+$("sensBtn").onclick = () => {
+  if (!SENS){ $("sensTable").innerHTML = '<tr><td class="dim">Sensors are available in the Lumen Android app.</td></tr>'; return; }
+  const camRel = /colou?r|rgb|cct|spectr|flicker|light|tof|laser|prox/i;
+  $("sensTable").innerHTML = SENS.sensors.map(x => '<tr data-i="' + x.index + '"><td>' + (camRel.test(x.name + x.stringType) ? '<b style="color:var(--amber)">' : '<b>') + esc(x.name) + '</b><div class="dim" style="font-size:11px">' + esc(x.vendor) + ' · ' + esc(x.stringType.replace(/^android\.sensor\./,"") || ("type " + x.type)) + '</div></td><td class="dim" style="font-size:11px">' + x.power + ' mA</td></tr>').join("");
+  $("sensBtn").textContent = SENS.sensors.length + " sensors";
+  $("sensTable").querySelectorAll("tr").forEach(tr => tr.onclick = () => {
+    if (liveKey) sensor(liveKey, false);
+    liveKey = "raw:" + tr.dataset.i; $("sensLive").style.display = ""; $("sensLive").textContent = "Waiting for data… (some sensors only report on change)";
+    if (!sensor(liveKey, true)) $("sensLive").textContent = "This sensor can't be opened by apps.";
+  });
+};
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 updEV(); solveFlash(); updIsq(); updRatio(); updK(); updGel();
 showTab(store.get("tab","t-exp"));
 
