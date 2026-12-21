@@ -2,7 +2,7 @@
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 
 const env = (k: string) => {
-  const v = Deno.env.get(k);
+  const v = Deno.env.get(k)?.trim(); // tolerate stray spaces/newlines from pasting
   if (!v) throw new Error(`missing secret ${k}`);
   return v;
 };
